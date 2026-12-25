@@ -1,14 +1,16 @@
-import IORedis from 'ioredis';
+import { Redis } from 'ioredis';
 import { env } from '../config/env.js';
 
-function createConnection(maxRetriesPerRequest: number | null) {
-  const connection = new IORedis(env.REDIS_URL, {
+function createConnection(maxRetriesPerRequest: number | null): Redis {
+  const connection = new Redis(env.REDIS_URL, {
     maxRetriesPerRequest,
     enableReadyCheck: true
   });
-  connection.on('error', (error) => {
-    console.error('Redis connection error', error);
+
+  connection.on('error', (error: Error) => {
+    console.error('Redis connection error', error.message);
   });
+
   return connection;
 }
 
