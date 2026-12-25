@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - project-01/publish
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: webhook_delivery
+          POSTGRES_USER: webhook_delivery
+          POSTGRES_PASSWORD: local_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U webhook_delivery -d webhook_delivery"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://webhook_delivery:local_dev_password@localhost:5432/webhook_delivery
+      REDIS_URL: redis://localhost:6379
+      API_KEY_PEPPER: ci-only-pepper-with-at-least-32-characters
+      ENDPOINT_SECRET_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      CLIENT_ORIGIN: http://localhost:4100
+      RUN_DB_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
+      - name: PostgreSQL and Redis integration tests
+        run: npm run test:integration
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Dashboard syntax
+        run: node --check public/app.js
+      - name: Docker image build
+        run: docker build -t webhook-delivery-console:ci .
