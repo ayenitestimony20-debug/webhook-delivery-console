@@ -5,7 +5,7 @@ on:
     branches:
       - project-01/publish
     paths:
-      - project-source.tar.gz.b64
+      - project-source.ready
 
 permissions:
   contents: write
@@ -49,14 +49,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - name: Extract project source
         run: |
-          test -s project-source.tar.gz.b64
-          base64 --decode project-source.tar.gz.b64 > project-source.tar.gz
+          test -f project-source.ready
+          cat project-source-part-* | base64 --decode > project-source.tar.gz
           tar -tzf project-source.tar.gz
           tar -xzf project-source.tar.gz --no-same-owner
-          rm project-source.tar.gz project-source.tar.gz.b64
+          rm -f project-source.tar.gz project-source.ready project-source-part-*
       - name: Install dependencies and generate lockfile
         run: npm install --no-audit --no-fund
       - name: Run unit tests
