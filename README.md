@@ -1,40 +1,51 @@
 # Webhook Delivery Console
 
+[![CI](https://github.com/ayenitestimony20-debug/webhook-delivery-console/actions/workflows/ci.yml/badge.svg)](https://github.com/ayenitestimony20-debug/webhook-delivery-console/actions/workflows/ci.yml)
+
 A webhook delivery service for applications that need to notify external systems reliably. A client publishes an event once; the service records it, matches it to subscribed destinations, and delivers it asynchronously with signed requests, bounded retries and an attempt history.
 
-This is a production-minded portfolio project. It is not presented as a hosted service or production-ready product yet.
+## What it does
 
-## Current status
+- Issues workspace-scoped API keys with separate publish, read and destination-management permissions.
+- Accepts events with idempotency keys, so a retried request does not create duplicate work.
+- Writes the event and its outbox records in one PostgreSQL transaction.
+- Dispatches delivery work through Redis and BullMQ.
+- Stores destination signing secrets encrypted at rest.
+- Signs outbound requests using HMAC-SHA256.
+- Records delivery attempts, schedules retries and marks exhausted deliveries as failed.
+- Exposes a dashboard for inspecting events, destinations and delivery attempts.
 
-The first implementation includes:
-
-- Workspace-scoped API keys with separate publish, read and destination-management permissions.
-- Event ingestion with idempotency keys.
-- PostgreSQL transactions and an outbox record created alongside each delivery.
-- Destination registration with encrypted signing secrets.
-- DNS checks and pinned outbound connections to reduce SSRF and DNS-rebinding risk.
-- Signed webhook requests, delivery attempts, retry scheduling and dead-letter state.
-- Docker Compose services for PostgreSQL and Redis.
-- A responsive workspace dashboard for event inspection, destination management and event publishing.
-- Unit tests for API keys, delivery rules, signatures, URL policy and secret encryption.
-
-The API and worker still need a full integration run against PostgreSQL and Redis, external deployment, load testing and an operational review before this should be described as production-ready.
+Outbound destinations are checked against private and reserved network ranges, and the HTTP client pins the resolved public address for the request. This reduces common SSRF and DNS-rebinding risks; production deployments should still apply network-level egress restrictions.
 
 ## Stack
 
 - Node.js 24 and TypeScript
-- Express 5
+- Express 5 and Zod
 - PostgreSQL 17
 - Redis and BullMQ
-- Zod for request validation
 - Docker Compose
-- Node's built-in test runner
+- Node's test runner
+
+## Verification
+
+The GitHub Actions workflow has passed all configured checks:
+
+- Unit tests
+- PostgreSQL and Redis integration test
+- Strict TypeScript type-check
+- Production TypeScript build
+- Dashboard JavaScript syntax check
+- Docker image build
+
+The integration test exercises event persistence, outbox creation, idempotency and workspace isolation against real PostgreSQL and Redis services.
+
+This repository has a reproducible build and passing CI. It has **not** yet been externally deployed, load-tested or independently penetration-tested, so it should not be represented as a production-hosted service.
 
 ## Run locally
 
 Requirements: Node.js 24+, npm and Docker with the Compose plugin.
 
-Copy the environment template:
+Create an environment file:
 
 ```sh
 cp .env.example .env
@@ -47,30 +58,30 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-Use the first value for `API_KEY_PEPPER` and the second for `ENDPOINT_SECRET_ENCRYPTION_KEY` in `.env`.
+Set the first value as `API_KEY_PEPPER` and the second as `ENDPOINT_SECRET_ENCRYPTION_KEY` in `.env`.
 
-Start PostgreSQL and Redis, then install dependencies:
+Start PostgreSQL and Redis, then install the locked dependencies:
 
 ```sh
 docker compose up -d
-npm install
+npm ci
 ```
 
-Create the initial workspace and API keys:
+Create a workspace and its API keys:
 
 ```sh
 npm run bootstrap -- "Local workspace" local-workspace
 ```
 
-The command prints four API keys once: three narrowly scoped service keys and one full-permission dashboard key. Save them in a password manager. They are stored as hashes and cannot be retrieved later.
+The command prints four API keys once: three narrowly scoped service keys and one full-permission dashboard key. Save them in a password manager. Only hashes are stored, so the keys cannot be retrieved later.
 
-Start the API and delivery worker:
+Start the API and worker:
 
 ```sh
 npm run dev
 ```
 
-The API and dashboard are served from `http://localhost:4100`. Open that address and connect with the dashboard key. The key remains in browser memory only; refresh or disconnect to clear it. The health endpoint checks both PostgreSQL and Redis:
+The API and dashboard are served from `http://localhost:4100`. Connect with the dashboard key. The key stays in browser memory and is cleared on refresh or disconnect. Check the service and its dependencies with:
 
 ```sh
 curl http://localhost:4100/health
@@ -78,7 +89,7 @@ curl http://localhost:4100/health
 
 ## Publish an event
 
-Use the publish key printed by the bootstrap command:
+Use the publish key printed during bootstrap:
 
 ```sh
 curl -X POST http://localhost:4100/v1/events \
@@ -101,9 +112,9 @@ curl -X POST http://localhost:4100/v1/destinations \
   -d '{"name":"Order processor","url":"https://receiver.example.com/webhooks","secret":"replace-with-a-long-random-secret-value","eventTypes":["order.created"]}'
 ```
 
-The signing secret is encrypted before it is stored. It is never returned by the destination API.
+The signing secret is encrypted before storage and is never returned by the destination API.
 
-## Delivery verification
+## Verify a delivery
 
 Each webhook request includes:
 
@@ -112,24 +123,24 @@ Each webhook request includes:
 - `X-Webhook-Timestamp`
 - `X-Webhook-Signature`
 
-The signature is HMAC-SHA256 over `<timestamp>.<raw request body>`. Receivers should verify the signature against the exact raw body and reject timestamps outside their replay window. Delivery is at-least-once: receivers should use the stable delivery ID for their own idempotency handling.
+The signature is HMAC-SHA256 over `<timestamp>.<raw request body>`. Receivers should verify the signature against the exact raw body and reject timestamps outside their replay window. Delivery is at-least-once, so receivers should use the stable delivery ID for their own idempotency handling.
 
-## Tests
+## Run checks
 
 ```sh
 npm test
+npm run test:integration
 npm run typecheck
 npm run build
 ```
 
-The pure domain tests run without external services. With PostgreSQL and Redis running, execute `RUN_DB_TESTS=1 npm run test:integration` to verify event persistence, idempotency, workspace isolation and outbox creation.
+The integration suite requires PostgreSQL and Redis. Start them with Docker Compose before running it.
 
-## Known limitations
+## Current limitations
 
-- The dashboard is a private API-key interface, not a user-account or multi-factor authentication system. Do not expose it publicly without adding a proper identity layer and session controls.
-- No team-member management or web-based sign-in.
-- No destination pause/edit/delete endpoints yet.
-- The current rate limiter uses in-memory storage and is per process; use a shared store and per-workspace quotas before running multiple API replicas.
-- No delivery replay screen or retention policy.
-- DNS checks and pinned request lookup reduce SSRF risk, but production deployment should also enforce network egress restrictions.
-- No live PostgreSQL/Redis integration or load test has been completed in this environment.
+- The dashboard uses a workspace API key; there is no user-account system, team management or multi-factor sign-in. Do not expose it publicly without adding an identity layer and session controls.
+- Destination pause, edit and delete actions are not implemented yet.
+- The rate limiter is in-memory and per process. Multiple API replicas need a shared store and per-workspace quotas.
+- There is no delivery replay screen or configurable retention policy.
+- Network-level egress restrictions are still recommended as a second SSRF defence.
+- External deployment, load testing and independent penetration testing remain outstanding.
