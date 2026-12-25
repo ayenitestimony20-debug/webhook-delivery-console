@@ -21,14 +21,17 @@ export function decodeEventCursor(value: string): EventCursor {
     if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) throw new Error('Invalid cursor');
 
     const candidate = decoded as Record<string, unknown>;
-    if (typeof candidate.createdAt !== 'string') throw new Error('Invalid cursor timestamp');
-    const timestampParts = ISO_TIMESTAMP_PATTERN.exec(candidate.createdAt);
+    const createdAtValue = candidate['createdAt'];
+    const idValue = candidate['id'];
+
+    if (typeof createdAtValue !== 'string') throw new Error('Invalid cursor timestamp');
+    const timestampParts = ISO_TIMESTAMP_PATTERN.exec(createdAtValue);
     if (!timestampParts) throw new Error('Invalid cursor timestamp');
-    if (typeof candidate.id !== 'string' || !UUID_PATTERN.test(candidate.id)) {
+    if (typeof idValue !== 'string' || !UUID_PATTERN.test(idValue)) {
       throw new Error('Invalid cursor identifier');
     }
 
-    const createdAt = new Date(candidate.createdAt);
+    const createdAt = new Date(createdAtValue);
     const [year, month, day, hour, minute, second] = timestampParts.slice(1, 7).map(Number);
     if (!Number.isFinite(createdAt.getTime()) ||
       createdAt.getUTCFullYear() !== year || createdAt.getUTCMonth() + 1 !== month ||
@@ -37,7 +40,7 @@ export function decodeEventCursor(value: string): EventCursor {
       throw new Error('Invalid cursor date');
     }
 
-    return { createdAt, id: candidate.id };
+    return { createdAt, id: idValue };
   } catch {
     throw new AppError(400, 'The event cursor is invalid.', 'INVALID_EVENT_CURSOR');
   }
