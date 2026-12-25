@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Inspect webhook events, destinations and delivery attempts in Webhook Delivery Console.">
+  <title>Webhook Delivery Console</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="login-screen" class="login-screen">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand-mark" aria-hidden="true">W</div>
+      <p class="eyebrow">WEBHOOK DELIVERY</p>
+      <h1 id="login-title">Your delivery workspace.</h1>
+      <p class="muted">Connect with a dashboard API key to inspect events, manage destinations and verify deliveries.</p>
+      <form id="connect-form" class="stack-form">
+        <label for="api-key">Dashboard API key</label>
+        <input id="api-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="whd_live_…" required>
+        <button class="button button-primary" type="submit">Connect workspace</button>
+        <p id="connect-error" class="form-message" role="alert"></p>
+      </form>
+      <p class="fine-print">The key stays in this browser tab's memory and is cleared when you disconnect or close the tab.</p>
+    </section>
+  </main>
+
+  <div id="app" class="app-shell is-hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Webhook Delivery Console home">
+        <span class="brand-mark">W</span>
+        <span><strong>Webhook</strong><small>Delivery Console</small></span>
+      </a>
+      <p class="nav-label">WORKSPACE</p>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link is-active" type="button" data-view="overview"><span aria-hidden="true">▦</span> Overview</button>
+        <button class="nav-link" type="button" data-view="events"><span aria-hidden="true">↗</span> Events</button>
+        <button class="nav-link" type="button" data-view="destinations"><span aria-hidden="true">◎</span> Destinations</button>
+        <button class="nav-link" type="button" data-view="send"><span aria-hidden="true">＋</span> Send event</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection-indicator"><span></span> API connected</div>
+        <button id="disconnect-button" class="disconnect-button" type="button">Disconnect</button>
+      </div>
+    </aside>
+
+    <section class="main-panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">WORKSPACE</p>
+          <h1 id="workspace-name">Loading workspace…</h1>
+        </div>
+        <div class="topbar-meta">
+          <span id="key-label" class="key-label">Dashboard key</span>
+          <span class="avatar" aria-hidden="true">W</span>
+        </div>
+      </header>
+
+      <div id="global-message" class="global-message" role="status" aria-live="polite"></div>
+
+      <section id="view-overview" class="view">
+        <div class="page-heading">
+          <div><p class="eyebrow">LIVE OPERATIONS</p><h2>Overview</h2><p class="muted">A clear picture of what your workspace is sending.</p></div>
+          <button class="button button-primary" type="button" data-go="send">＋ Send an event</button>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><span>Recent events</span><strong id="stat-events">—</strong><small>Latest 25 accepted events</small></article>
+          <article class="stat-card"><span>Delivered</span><strong id="stat-delivered">—</strong><small>Successfully accepted</small></article>
+          <article class="stat-card"><span>In progress</span><strong id="stat-active">—</strong><small>Queued, retrying or sending</small></article>
+          <article class="stat-card"><span>Dead-lettered</span><strong id="stat-failed">—</strong><small>Require investigation</small></article>
+        </div>
+        <section class="panel-card">
+          <div class="section-heading"><div><h3>Recent events</h3><p class="muted">Open an event to inspect each destination.</p></div><button class="text-button" type="button" data-go="events">View all events →</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Event</th><th>Created</th><th>Deliveries</th><th>Result</th><th></th></tr></thead><tbody id="overview-events"><tr><td colspan="5" class="empty-cell">Loading events…</td></tr></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="view-events" class="view is-hidden">
+        <div class="page-heading"><div><p class="eyebrow">EVENT LOG</p><h2>Events</h2><p class="muted">Accepted events and their current delivery state.</p></div><button class="button button-primary" type="button" data-go="send">＋ Send an event</button></div>
+        <section class="panel-card"><div class="table-wrap"><table><thead><tr><th>Event</th><th>Created</th><th>Deliveries</th><th>Delivered</th><th>Active</th><th>Failed</th><th></th></tr></thead><tbody id="events-table"><tr><td colspan="7" class="empty-cell">Loading events…</td></tr></tbody></table></div><div class="table-footer"><span id="events-count" class="muted">Showing recent events</span><button id="load-more-events" class="button button-secondary button-small" type="button">Load more</button></div></section>
+      </section>
+
+      <section id="view-destinations" class="view is-hidden">
+        <div class="page-heading"><div><p class="eyebrow">SUBSCRIPTIONS</p><h2>Destinations</h2><p class="muted">Endpoints that receive matching events.</p></div></div>
+        <div class="two-column-layout">
+          <section class="panel-card"><div class="section-heading"><div><h3>Registered endpoints</h3><p class="muted">Secrets are never shown after creation.</p></div></div><div id="destination-list" class="destination-list"><p class="empty-cell">Loading destinations…</p></div></section>
+          <section class="panel-card form-card"><div class="section-heading"><div><h3>Add destination</h3><p class="muted">Use a public HTTPS endpoint.</p></div></div>
+            <form id="destination-form" class="stack-form">
+              <label for="destination-name">Name</label><input id="destination-name" name="name" minlength="2" maxlength="120" placeholder="Order service" required>
+              <label for="destination-url">Endpoint URL</label><input id="destination-url" name="url" type="url" placeholder="https://api.example.com/hooks" required>
+              <label for="destination-secret">Signing secret</label><input id="destination-secret" name="secret" type="password" minlength="24" maxlength="256" autocomplete="new-password" required>
+              <label for="destination-events">Event types</label><input id="destination-events" name="eventTypes" placeholder="order.created, invoice.paid" required>
+              <div class="form-row"><div><label for="destination-timeout">Timeout (ms)</label><input id="destination-timeout" name="timeoutMs" type="number" min="1000" max="30000" value="5000" required></div><div><label for="destination-attempts">Max attempts</label><input id="destination-attempts" name="maxAttempts" type="number" min="1" max="12" value="6" required></div></div>
+              <button class="button button-primary" type="submit">Add destination</button><p id="destination-message" class="form-message" role="status"></p>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-send" class="view is-hidden">
+        <div class="page-heading"><div><p class="eyebrow">EVENT INGESTION</p><h2>Send an event</h2><p class="muted">Publish a JSON event to every matching enabled destination.</p></div></div>
+        <section class="panel-card send-card">
+          <form id="event-form" class="stack-form">
+            <label for="event-type">Event type</label><input id="event-type" name="type" placeholder="order.created" pattern="[a-z][a-z0-9_.-]{1,127}" required>
+            <label for="event-data">Event data (JSON object)</label><textarea id="event-data" name="data" rows="10" spellcheck="false" required>{
+  "orderId": "8472",
+  "total": 12500,
+  "currency": "NGN"
+}</textarea>
+            <label for="idempotency-key">Idempotency key</label><input id="idempotency-key" name="idempotencyKey" minlength="8" maxlength="128" required>
+            <p class="muted helper-text">Use the same key when retrying the same event. Reusing it with different content returns a conflict.</p>
+            <div class="button-row"><button class="button button-primary" type="submit">Publish event</button><button class="button button-secondary" id="new-idempotency-key" type="button">Generate new key</button></div>
+            <p id="event-message" class="form-message" role="status"></p>
+          </form>
+        </section>
+      </section>
+    </section>
+  </div>
+
+  <dialog id="event-dialog" class="event-dialog">
+    <div class="dialog-header"><div><p class="eyebrow">EVENT DETAILS</p><h2 id="dialog-event-type">Event</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close event details">×</button></div>
+    <p id="dialog-event-id" class="mono muted"></p>
+    <pre id="dialog-payload" class="payload-view"></pre>
+    <h3>Destination deliveries</h3>
+    <div id="dialog-deliveries" class="delivery-list"></div>
+  </dialog>
+</body>
+</html>
