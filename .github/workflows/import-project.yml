@@ -51,13 +51,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Extract project source
+      - name: Reassemble and verify source bundle
         run: |
-          test -f project-source.ready
-          cat project-source-part-* | base64 --decode > project-source.tar.gz
+          cat project-source-part-00 project-source-fragment-01-00 project-source-fragment-01-01 project-source-fragment-01-02 project-source-fragment-01-03 project-source-fragment-01-04 project-source-fragment-01-05 project-source-part-02 project-source-part-03 project-source-part-04 project-source-part-05 project-source-part-06 project-source-part-07 project-source-part-08 > project-source.b64
+          echo "38e844bf3f3ffc8d0dc5bb4ed58aa6f260db76b2aaba005690d1c7d4b7ffb48a  project-source.b64" | sha256sum --check
+          base64 --decode project-source.b64 > project-source.tar.gz
           tar -tzf project-source.tar.gz
           tar -xzf project-source.tar.gz --no-same-owner
-          rm -f project-source.tar.gz project-source.ready project-source-part-*
+          rm -f project-source.b64 project-source.tar.gz project-source.ready project-source-part-* project-source-fragment-01-*
       - name: Install dependencies and generate lockfile
         run: npm install --no-audit --no-fund
       - name: Run unit tests
