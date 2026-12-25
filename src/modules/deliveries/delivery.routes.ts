@@ -7,7 +7,7 @@ import { getDeliveryAttempts } from './delivery.service.js';
 export const deliveryRouter = Router();
 
 deliveryRouter.get('/:deliveryId/attempts', requireApiKey('read'), async (req, res) => {
-  const deliveryId = z.string().uuid().safeParse(req.params.deliveryId);
+  const deliveryId = z.string().uuid().safeParse(req.params['deliveryId']);
   if (!deliveryId.success) {
     throw new AppError(400, 'Delivery ID must be a valid UUID.', 'INVALID_DELIVERY_ID');
   }
