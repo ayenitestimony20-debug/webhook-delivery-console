@@ -136,6 +136,14 @@ npm run build
 
 The integration suite requires PostgreSQL and Redis. Start them with Docker Compose before running it.
 
+## Security verification
+
+The repository includes a dedicated security workflow for CodeQL analysis (TypeScript), an npm dependency audit with a high-severity threshold, and Gitleaks secret scanning. The initial pull-request run for the security workflow completed successfully for all three jobs; the updated workflow is also enabled on the main branch.
+
+See [Security verification](docs/SECURITY_VERIFICATION.md) for the implemented controls, evidence boundaries and remaining work, and [Threat model](docs/THREAT_MODEL.md) for STRIDE assets, trust boundaries and residual risks.
+
+Passing these automated checks is not a penetration test, a certification, or a claim of OWASP ASVS compliance. Manual API testing, DAST, production network controls and an independent penetration test remain outstanding.
+
 ## Current limitations
 
 - The dashboard uses a workspace API key; there is no user-account system, team management or multi-factor sign-in. Do not expose it publicly without adding an identity layer and session controls.
