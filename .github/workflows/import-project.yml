@@ -51,14 +51,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Reassemble and verify source bundle
+      - name: Reassemble, verify and commit source
         run: |
           cat project-source-part-00 project-source-fragment-01-00 project-source-fragment-01-01 project-source-fragment-01-02 project-source-fragment-01-03 project-source-fragment-01-04 project-source-fragment-01-05 project-source-part-02 project-source-part-03 project-source-part-04 project-source-part-05 project-source-part-06 project-source-part-07 project-source-part-08 > project-source.b64
           echo "38e844bf3f3ffc8d0dc5bb4ed58aa6f260db76b2aaba005690d1c7d4b7ffb48a  project-source.b64" | sha256sum --check
           base64 --decode project-source.b64 > project-source.tar.gz
           tar -tzf project-source.tar.gz
           tar -xzf project-source.tar.gz --no-same-owner
-          rm -f project-source.b64 project-source.tar.gz project-source.ready project-source-part-* project-source-fragment-01-*
+          rm -f project-source.b64 project-source.tar.gz project-source.ready project-source-part-* project-source-fragment-01-* .github/workflows/import-project.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: add webhook delivery console"
+          git push origin HEAD:project-01/publish
       - name: Install dependencies and generate lockfile
         run: npm install --no-audit --no-fund
       - name: Run unit tests
@@ -71,11 +76,3 @@ jobs:
         run: npm run build
       - name: Check dashboard script
         run: node --check public/app.js
-      - name: Commit verified source
-        run: |
-          rm -f .github/workflows/import-project.yml
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "feat: add webhook delivery console"
-          git push origin HEAD:project-01/publish
