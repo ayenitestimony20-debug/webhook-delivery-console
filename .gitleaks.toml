@@ -1,0 +1,15 @@
+title = "Webhook Delivery Console secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exact deterministic 32-byte CI-only encryption fixture in historical workflow revisions; CI now generates an ephemeral key per run."
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^\.github/workflows/(ci|import-project)\.yml$'''
+]
+regexes = [
+  '''^\s*ENDPOINT_SECRET_ENCRYPTION_KEY:\s*MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\s*$'''
+]
