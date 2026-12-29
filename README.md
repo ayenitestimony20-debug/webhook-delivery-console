@@ -28,7 +28,7 @@ Outbound destinations are checked against private and reserved network ranges, a
 
 ## Verification
 
-The GitHub Actions workflow has passed all configured checks:
+The main-branch GitHub Actions run on 29 December 2026 passed all configured checks:
 
 - Unit tests
 - PostgreSQL and Redis integration test
@@ -36,6 +36,8 @@ The GitHub Actions workflow has passed all configured checks:
 - Production TypeScript build
 - Dashboard JavaScript syntax check
 - Docker image build
+
+[Main-branch CI run](https://github.com/ayenitestimony20-debug/webhook-delivery-console/actions/runs/52517861480)
 
 The integration test exercises event persistence, outbox creation, idempotency and workspace isolation against real PostgreSQL and Redis services.
 
@@ -138,7 +140,9 @@ The integration suite requires PostgreSQL and Redis. Start them with Docker Comp
 
 ## Security verification
 
-The repository includes a dedicated security workflow for CodeQL analysis (TypeScript), an npm dependency audit with a high-severity threshold, and Gitleaks secret scanning. The initial pull-request run for the security workflow completed successfully for all three jobs; the updated workflow is also enabled on the main branch.
+The main-branch security workflow passed on 29 December 2026: CodeQL (TypeScript), `npm audit --audit-level=high` and Gitleaks all completed successfully. [Main-branch security run](https://github.com/ayenitestimony20-debug/webhook-delivery-console/actions/runs/52517861520).
+
+The Gitleaks configuration contains a narrowly scoped exception for one deterministic, non-production test encryption key in historical CI workflow revisions. The current CI generates fresh ephemeral test credentials on every run; the allowlist matches only that exact key line in the two historical workflow paths.
 
 See [Security verification](docs/SECURITY_VERIFICATION.md) for the implemented controls, evidence boundaries and remaining work, and [Threat model](docs/THREAT_MODEL.md) for STRIDE assets, trust boundaries and residual risks.
 
